@@ -1,19 +1,6 @@
 {
-  "functions": {
-    "api/*.py": {
-      "runtime": "@vercel/python@4.5.0",
-      "maxDuration": 60
-    }
-  },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
-```
-
-3. Click **Commit changes**
-
-4. Then **Add a new file**: click **Add file** → **Create new file** → name it `.python-version` → paste just:
-```
-3.12
