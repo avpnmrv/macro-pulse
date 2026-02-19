@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MACRO PULSE — US Economic Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #020617; color: #e2e8f0; font-family: 'Inter', -apple-system, sans-serif; min-height: 100vh; }
+  a { color: #60a5fa; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+  .header { background: linear-gradient(180deg, #0f172a, #020617); border-bottom: 1px solid #1e293b; padding: 16px 24px; }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; max-width: 1200px; margin: 0 auto; }
+  .logo { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; background: linear-gradient(135deg, #f59e0b, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { font-size: 10px; color: #64748b; margin-top: 2px; letter-spacing: 0.5px; }
+  .tabs { display: flex; gap: 2px; background: #0f172a; border-radius: 8px; padding: 3px; border: 1px solid #1e293b; }
+  .tab { padding: 6px 14px; border-radius: 6px; border: none; cursor: pointer; font-size: 11px; font-weight: 600; background: transparent; color: #64748b; transition: all 0.15s; font-family: inherit; }
+  .tab.active { background: #1e293b; color: #f59e0b; }
+  .tab:hover:not(.active) { color: #94a3b8; }
+
+  .content { padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel { background: #0f172a; border-radius: 10px; border: 1px solid #1e293b; padding: 16px; overflow: hidden; }
+  .panel-lg { padding: 20px; }
+
+  .section-header { margin-bottom: 14px; }
+  .section-title { display: flex; align-items: center; gap: 8px; }
+  .section-title h2 { font-size: 15px; font-weight: 800; color: #f1f5f9; letter-spacing: -0.3px; }
+  .section-subtitle { font-size: 10px; color: #64748b; margin-top: 3px; margin-left: 26px; }
+
+  /* Traffic lights */
+  .lights { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  .light { background: #0f172a; border-radius: 10px; padding: 16px 18px; display: flex; align-items: center; gap: 14px; flex: 1; min-width: 200px; }
+  .light-orb { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; }
+  .light-label { font-size: 11px; color: #94a3b8; letter-spacing: 1px; text-transform: uppercase; font-weight: 700; }
+  .light-value { font-size: 16px; color: #f1f5f9; font-weight: 700; margin-top: 2px; }
+  .light-desc { font-size: 10px; color: #64748b; margin-top: 3px; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; }
+  thead th { padding: 6px 10px; font-size: 9px; color: #64748b; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; border-bottom: 1px solid #334155; text-align: center; }
+  thead th:first-child { text-align: left; }
+  tbody tr { border-bottom: 1px solid #1e293b; }
+  tbody td { padding: 8px 10px; font-size: 12px; }
+  .indicator-name { color: #e2e8f0; font-weight: 500; }
+  .indicator-id { font-size: 9px; color: #64748b; font-family: 'JetBrains Mono', monospace; }
+  .current-val { text-align: right; font-size: 13px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .signal-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+  .trend-arrow { text-align: center; font-size: 14px; font-weight: 700; }
+  .pct-bar { width: 50px; height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; margin-left: auto; }
+  .pct-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444); opacity: 0.8; }
+  .pct-label { font-size: 8px; color: #64748b; text-align: right; margin-top: 2px; }
+
+  .reading-guide { margin-top: 16px; padding: 12px; background: #020617; border-radius: 8px; border: 1px solid #1e293b; font-size: 10px; color: #94a3b8; line-height: 1.6; }
+  .reading-guide strong { color: #f59e0b; }
+
+  /* Fed Voice */
+  .fed-badges { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .fed-badge { border-radius: 8px; padding: 8px 14px; min-width: 130; }
+  .fed-badge-label { font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; }
+  .fed-badge-value { font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .fomc-bullets { background: #020617; border-radius: 8px; padding: 14px; border: 1px solid #1e293b; font-size: 11px; color: #94a3b8; line-height: 1.8; }
+  .fomc-bullet { display: flex; gap: 8px; margin-bottom: 6px; }
+  .member-row { padding: 12px 14px; border-radius: 6px; border-left: 3px solid; }
+  .member-row:nth-child(odd) { background: #0a0f1a; }
+  .member-row:nth-child(even) { background: #0f172a; }
+  .member-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .member-name { font-size: 12px; font-weight: 700; color: #f1f5f9; }
+  .member-role { font-size: 10px; color: #64748b; }
+  .voter-badge { font-size: 8px; color: #f59e0b; background: rgba(245,158,11,0.1); padding: 1px 6px; border-radius: 3px; font-weight: 700; }
+  .stance-label { font-size: 8px; font-weight: 800; letter-spacing: 0.5px; }
+  .topic-tag { font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 3px; flex-shrink: 0; margin-top: 1px; }
+  .topic-text { font-size: 11px; color: #cbd5e1; line-height: 1.5; }
+  .spectrum-bar { position: relative; height: 40px; margin: 10px 0; }
+  .spectrum-line { position: absolute; top: 16px; left: 0; right: 0; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #3b82f6, #f59e0b, #ef4444); }
+  .spectrum-dot { position: absolute; top: 0; transform: translateX(-50%); text-align: center; }
+  .spectrum-dot-circle { width: 8px; height: 8px; border-radius: 50%; background: #f1f5f9; border: 2px solid #020617; margin: 0 auto 2px; }
+  .spectrum-dot-name { font-size: 7px; color: #94a3b8; white-space: nowrap; }
+
+  .footer { margin-top: 24px; padding: 16px 0; border-top: 1px solid #1e293b; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 9px; color: #475569; }
+
+  /* Loading */
+  .loading { text-align: center; padding: 60px 20px; }
+  .loading-spinner { width: 40px; height: 40px; border: 3px solid #1e293b; border-top-color: #f59e0b; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: #64748b; font-size: 13px; }
+  .loading-detail { color: #475569; font-size: 11px; margin-top: 6px; }
+  .error-box { background: #1c0a0a; border: 1px solid #7f1d1d; border-radius: 8px; padding: 20px; text-align: center; }
+  .error-box h3 { color: #fca5a5; margin-bottom: 8px; }
+  .error-box p { color: #94a3b8; font-size: 12px; line-height: 1.6; }
+  .error-box code { background: #1e293b; padding: 2px 6px; border-radius: 3px; color: #f59e0b; }
+
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <div class="logo">MACRO PULSE</div>
+      <div class="subtitle">US ECONOMIC DASHBOARD · LIVE FRED DATA · <span id="data-status">Loading...</span></div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+</div>
+
+<div class="content" id="content">
+  <div class="loading">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Fetching live data from FRED API...</div>
+    <div class="loading-detail">This may take 15-30 seconds on first load</div>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// MACRO PULSE — Dashboard Client
+// Fetches real data from local Python API (http://localhost:8050/api/)
+// =========================================================================
+
+const TABS = ["Overview", "Inflation", "Growth", "Yield Curve", "Fed Voice"];
+let currentTab = "Overview";
+let allData = {};
+let curveData = { now: [], one_year_ago: [] };
+let dataLoaded = false;
+
+// ── Data Loading ────────────────────────────────────────────────────────
+
+async function loadData() {
+  try {
+    const statusEl = document.getElementById("data-status");
+    statusEl.textContent = "Fetching live data from FRED...";
+
+    const [seriesResp, curveResp] = await Promise.all([
+      fetch(`/api/data`),
+      fetch(`/api/curve`),
+    ]);
+
+    if (!seriesResp.ok) throw new Error(`API returned ${seriesResp.status}: ${await seriesResp.text()}`);
+
+    allData = await seriesResp.json();
+    curveData = await curveResp.json();
+    dataLoaded = true;
+
+    // Count loaded series
+    const loaded = Object.values(allData).filter(s => s.data && s.data.length > 0).length;
+    const total = Object.keys(allData).length;
+    document.getElementById("data-status").textContent = `${loaded}/${total} SERIES LOADED · ${new Date().toLocaleDateString()}`;
+
+    renderTabs();
+    renderTab(currentTab);
+  } catch (err) {
+    document.getElementById("content").innerHTML = `
+      <div class="error-box">
+        <h3>⚠️ Data Loading Error</h3>
+        <p>The FRED API request failed. This usually means:<br><br>
+        • The FRED_API_KEY environment variable is not set in Vercel<br>
+        • FRED API is temporarily down<br>
+        • Rate limit exceeded (try refreshing in a minute)<br><br>
+        Error: ${err.message}</p>
+      </div>
+    `;
+  }
+}
+
+// ── Helper Functions ────────────────────────────────────────────────────
+
+function getSeries(id) {
+  const s = allData[id];
+  if (!s || !s.data || s.data.length === 0) return [];
+  return s.data;
+}
+
+function last(arr) { return arr.length ? arr[arr.length - 1] : { value: 0 }; }
+function lastN(arr, n) { return arr.slice(-n); }
+
+function trendSlope(data, n) {
+  const r = lastN(data, n);
+  if (r.length < 2) return 0;
+  const xm = (r.length - 1) / 2;
+  const ym = r.reduce((s, d) => s + d.value, 0) / r.length;
+  let num = 0, den = 0;
+  r.forEach((d, i) => { num += (i - xm) * (d.value - ym); den += (i - xm) ** 2; });
+  return den === 0 ? 0 : num / den;
+}
+
+function pctRank(data) {
+  if (!data.length) return 50;
+  const curr = last(data).value;
+  const sorted = data.map(d => d.value).sort((a, b) => a - b);
+  const rank = sorted.findIndex(v => v >= curr);
+  return Math.round((rank / sorted.length) * 100);
+}
+
+// ── SVG Generators ──────────────────────────────────────────────────────
+
+function sparklineSVG(data, w, h, color, threshold) {
+  if (!data.length) return `<svg width="${w}" height="${h}"></svg>`;
+  const recent = lastN(data, Math.min(data.length, 240));
+  const vals = recent.map(d => d.value);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const range = max - min || 1;
+  const sx = (i) => (i / (recent.length - 1) * w).toFixed(1);
+  const sy = (v) => (h - 2 - ((v - min) / range) * (h - 4)).toFixed(1);
+
+  let path = recent.map((d, i) => `${i === 0 ? 'M' : 'L'}${sx(i)},${sy(d.value)}`).join(' ');
+  let area = path + ` L${w},${h} L0,${h} Z`;
+  let threshLine = '';
+  if (threshold != null && threshold >= min && threshold <= max) {
+    threshLine = `<line x1="0" x2="${w}" y1="${sy(threshold)}" y2="${sy(threshold)}" stroke="#ef4444" stroke-width="0.5" stroke-dasharray="2,2" opacity="0.6"/>`;
+  }
+  const lastVal = last(recent).value;
+  return `<svg width="${w}" height="${h}" style="display:block">
+    <path d="${area}" fill="${color}" opacity="0.1"/>
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="1.5"/>
+    ${threshLine}
+    <circle cx="${sx(recent.length - 1)}" cy="${sy(lastVal)}" r="2" fill="${color}"/>
+  </svg>`;
+}
+
+function yieldCurveSVG(now, ago, w, h) {
+  if (!now.length) return `<svg width="${w}" height="${h}"><text x="${w/2}" y="${h/2}" fill="#64748b" font-size="11" text-anchor="middle">No yield curve data</text></svg>`;
+  const pad = { t: 15, r: 15, b: 30, l: 35 };
+  const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+  const allRates = [...now, ...ago].map(d => d.rate);
+  const yMin = Math.min(...allRates) - 0.3, yMax = Math.max(...allRates) + 0.3;
+  const sx = (m) => (Math.log(m) / Math.log(360) * iw).toFixed(1);
+  const sy = (v) => (ih - ((v - yMin) / (yMax - yMin)) * ih).toFixed(1);
+  const makePath = (c) => c.map((d, i) => `${i === 0 ? 'M' : 'L'}${sx(d.months)},${sy(d.rate)}`).join(' ');
+
+  const gridLines = [3, 3.5, 4, 4.5, 5].filter(v => v >= yMin && v <= yMax).map(v =>
+    `<line x1="0" x2="${iw}" y1="${sy(v)}" y2="${sy(v)}" stroke="#334155" stroke-width="0.5"/>
+     <text x="-5" y="${sy(v)}" fill="#64748b" font-size="9" text-anchor="end" dominant-baseline="middle">${v}%</text>`
+  ).join('');
+
+  const dots = now.map(d => `<circle cx="${sx(d.months)}" cy="${sy(d.rate)}" r="2.5" fill="#f59e0b"/>`).join('');
+  const labels = now.filter((_, i) => [0, 2, 4, 6, 8, 10].includes(i)).map(d =>
+    `<text x="${sx(d.months)}" y="${ih + 16}" fill="#94a3b8" font-size="8" text-anchor="middle">${d.label}</text>`
+  ).join('');
+
+  return `<svg width="${w}" height="${h}"><g transform="translate(${pad.l},${pad.t})">
+    ${gridLines}
+    <path d="${makePath(ago)}" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <path d="${makePath(now)}" fill="none" stroke="#f59e0b" stroke-width="2"/>
+    ${dots} ${labels}
+    <text x="${iw}" y="-4" fill="#f59e0b" font-size="8" text-anchor="end">Today</text>
+    <text x="${iw - 55}" y="-4" fill="#64748b" font-size="8" text-anchor="end">1Y Ago</text>
+  </g></svg>`;
+}
+
+function spreadChartSVG(data, w, h, label) {
+  if (!data.length) return `<svg width="${w}" height="${h}"></svg>`;
+  const pad = { t: 18, r: 10, b: 22, l: 32 };
+  const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+  const vals = data.map(d => d.value);
+  const yMin = Math.min(...vals) - 0.2, yMax = Math.max(...vals) + 0.2;
+  const sx = (i) => (i / (data.length - 1) * iw).toFixed(1);
+  const sy = (v) => (ih - ((v - yMin) / (yMax - yMin)) * ih).toFixed(1);
+  const path = data.map((d, i) => `${i === 0 ? 'M' : 'L'}${sx(i)},${sy(d.value)}`).join(' ');
+  const zeroY = sy(0);
+  const years = ["2006", "2010", "2014", "2018", "2022", "2026"];
+  const yearLabels = years.map((yr, i) => `<text x="${(i / 5 * iw).toFixed(0)}" y="${ih + 14}" fill="#64748b" font-size="8" text-anchor="middle">${yr}</text>`).join('');
+  const gridLines = [-1, 0, 1, 2].filter(v => v >= yMin && v <= yMax).map(v =>
+    `<text x="-4" y="${sy(v)}" fill="#64748b" font-size="8" text-anchor="end" dominant-baseline="middle">${v}%</text>`
+  ).join('');
+
+  return `<svg width="${w}" height="${h}"><g transform="translate(${pad.l},${pad.t})">
+    <line x1="0" x2="${iw}" y1="${zeroY}" y2="${zeroY}" stroke="#ef4444" stroke-width="0.5" opacity="0.5"/>
+    ${gridLines}
+    <path d="${path}" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="0" y="-6" fill="#94a3b8" font-size="9" font-weight="600">${label}</text>
+    ${yearLabels}
+  </g></svg>`;
+}
+
+// ── Signal Logic ────────────────────────────────────────────────────────
+
+function inflSignal(val, type) {
+  if (type === 'cpi' || type === 'pce') {
+    if (val > 4) return { c: '#ef4444', l: 'Hot' };
+    if (val > 3) return { c: '#f59e0b', l: 'Warm' };
+    if (val > 1.5) return { c: '#22c55e', l: 'Target' };
+    return { c: '#3b82f6', l: 'Cool' };
+  }
+  if (type === 'ppi') { return val > 5 ? { c: '#ef4444', l: 'Hot' } : val > 3 ? { c: '#f59e0b', l: 'Elevated' } : { c: '#22c55e', l: 'Normal' }; }
+  if (type === 'exp') { return val > 4 ? { c: '#ef4444', l: 'Unanchored' } : val > 3 ? { c: '#f59e0b', l: 'Elevated' } : { c: '#22c55e', l: 'Anchored' }; }
+  return { c: '#94a3b8', l: '—' };
+}
+
+function gdpSignal(val, type) {
+  if (type === 'gdp') { return val < -1 ? { c: '#ef4444', l: 'Contraction' } : val < 1 ? { c: '#f59e0b', l: 'Stall' } : val < 3.5 ? { c: '#22c55e', l: 'Trend' } : { c: '#3b82f6', l: 'Boom' }; }
+  if (type === 'pmi') { return val < 45 ? { c: '#ef4444', l: 'Contraction' } : val < 50 ? { c: '#f59e0b', l: 'Slowing' } : val < 55 ? { c: '#22c55e', l: 'Expanding' } : { c: '#3b82f6', l: 'Boom' }; }
+  if (type === 'claims') { return val > 350 ? { c: '#ef4444', l: 'Distress' } : val > 280 ? { c: '#f59e0b', l: 'Rising' } : { c: '#22c55e', l: 'Healthy' }; }
+  return { c: '#94a3b8', l: '—' };
+}
+
+function trendSignal(val, type) {
+  const s = trendSlope(getSeries(val), 6);
+  return s > 0 ? { c: '#22c55e', l: 'Expanding' } : s > -0.01 ? { c: '#f59e0b', l: 'Flat' } : { c: '#ef4444', l: 'Contracting' };
+}
+
+// ── Row Renderer ────────────────────────────────────────────────────────
+
+function indicatorRow(name, fredId, signalFn, opts = {}) {
+  const data = getSeries(fredId);
+  if (!data.length) return `<tr style="border-bottom:1px solid #1e293b"><td colspan="6" style="padding:8px 10px;font-size:11px;color:#475569">${name} (${fredId}) — no data</td></tr>`;
+
+  const val = last(data).value;
+  const sig = signalFn(val);
+  const slope = trendSlope(data, 3);
+  const arrow = slope > 0.05 ? '↑' : slope < -0.05 ? '↓' : '→';
+  const arrowC = slope > 0.05 ? '#ef4444' : slope < -0.05 ? '#22c55e' : '#f59e0b';
+  const pct = pctRank(data);
+  const fmt = opts.fmt ? opts.fmt(val) : val.toFixed(1) + (opts.unit || '%');
+  const sparkC = opts.sparkColor || sig.c;
+
+  return `<tr style="border-bottom:1px solid #1e293b">
+    <td style="padding:8px 10px"><div class="indicator-name">${name}</div><div class="indicator-id">${fredId}</div></td>
+    <td class="current-val" style="color:${sig.c}">${fmt}</td>
+    <td style="text-align:center"><span class="signal-badge" style="background:${sig.c}18;color:${sig.c}">${sig.l}</span></td>
+    <td class="trend-arrow" style="color:${arrowC}">${arrow}</td>
+    <td>${sparklineSVG(data, 120, 32, sparkC, opts.threshold)}</td>
+    <td style="text-align:right"><div class="pct-bar"><div class="pct-fill" style="width:${Math.min(100, pct)}%"></div></div><div class="pct-label">P${pct}</div></td>
+  </tr>`;
+}
+
+const TH = `<thead><tr><th style="text-align:left">Indicator</th><th>Current</th><th>Signal</th><th>Trend</th><th style="text-align:left">20Y Sparkline</th><th>Percentile</th></tr></thead>`;
+
+// ── Tab Renderers ───────────────────────────────────────────────────────
+
+function renderTabs() {
+  const tabsEl = document.getElementById("tabs");
+  tabsEl.innerHTML = TABS.map(t =>
+    `<button class="tab ${t === currentTab ? 'active' : ''}" onclick="switchTab('${t}')">${t}</button>`
+  ).join('');
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  renderTabs();
+  renderTab(tab);
+}
+
+function renderTab(tab) {
+  const el = document.getElementById("content");
+  if (!dataLoaded) return;
+
+  if (tab === "Overview") el.innerHTML = renderOverview();
+  else if (tab === "Inflation") el.innerHTML = renderInflation();
+  else if (tab === "Growth") el.innerHTML = renderGrowth();
+  else if (tab === "Yield Curve") el.innerHTML = renderYieldCurve();
+  else if (tab === "Fed Voice") el.innerHTML = renderFedVoice();
+}
+
+function trafficLight(label, sublabel, status, desc) {
+  const colors = { hot: '#ef4444', warm: '#f59e0b', neutral: '#22c55e', cool: '#3b82f6', danger: '#ef4444' };
+  const c = colors[status] || '#94a3b8';
+  return `<div class="light" style="border:1px solid ${c}22">
+    <div class="light-orb" style="background:radial-gradient(circle at 40% 35%,${c},${c}88);box-shadow:0 0 20px ${c}44,0 0 40px ${c}22"></div>
+    <div><div class="light-label">${label}</div><div class="light-value">${sublabel}</div><div class="light-desc">${desc}</div></div>
+  </div>`;
+}
+
+function renderOverview() {
+  const cpi = last(getSeries('CPIAUCSL')).value;
+  const gdp = last(getSeries('A191RL1Q225SBEA')).value;
+  const spread = last(getSeries('T10Y2Y')).value;
+  const claims = last(getSeries('IC4WSA')).value;
+
+  const iSt = cpi > 4 ? 'hot' : cpi > 3 ? 'warm' : 'neutral';
+  const gSt = gdp < 0 ? 'danger' : gdp < 1 ? 'warm' : 'neutral';
+  const rSt = spread < 0 ? 'danger' : spread < 0.5 ? 'warm' : 'neutral';
+  const lSt = claims > 300 ? 'danger' : claims > 250 ? 'warm' : 'neutral';
+
+  return `
+    <div class="lights">
+      ${trafficLight('Inflation', `CPI ${cpi.toFixed(1)}%`, iSt, iSt === 'hot' ? 'Above target' : iSt === 'warm' ? 'Moderating but sticky' : 'Near 2% target')}
+      ${trafficLight('Growth', `GDP ${gdp.toFixed(1)}%`, gSt, gSt === 'danger' ? 'Contraction risk' : gSt === 'warm' ? 'Below trend' : 'Trend growth')}
+      ${trafficLight('Recession Risk', `10Y-2Y ${spread.toFixed(2)}%`, rSt, rSt === 'danger' ? 'Curve inverted' : rSt === 'warm' ? 'Flattening' : 'Normal slope')}
+      ${trafficLight('Labor Market', `Claims ${claims.toFixed(0)}K`, lSt, lSt === 'danger' ? 'Rising claims' : 'Healthy levels')}
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="section-header"><div class="section-title"><span>🔥</span><h2>Inflation</h2></div><div class="section-subtitle">Leading + coincident CPI/PCE signals</div></div>
+        <table>${TH}<tbody>
+          ${indicatorRow('CPI YoY', 'CPIAUCSL', v => inflSignal(v, 'cpi'))}
+          ${indicatorRow('Core PCE', 'PCEPILFE', v => inflSignal(v, 'pce'))}
+          ${indicatorRow('PPI Final Demand', 'PPIFIS', v => inflSignal(v, 'ppi'))}
+          ${indicatorRow('5Y Breakeven', 'T5YIE', v => inflSignal(v, 'exp'))}
+          ${indicatorRow('Oil WTI', 'DCOILWTICO', () => ({c:'#94a3b8',l:'—'}), {fmt:v=>'$'+v.toFixed(0), unit:'', sparkColor:'#f59e0b'})}
+        </tbody></table>
+      </div>
+      <div class="panel">
+        <div class="section-header"><div class="section-title"><span>📈</span><h2>Growth</h2></div><div class="section-subtitle">Leading + coincident GDP signals</div></div>
+        <table>${TH}<tbody>
+          ${indicatorRow('Real GDP QoQ', 'A191RL1Q225SBEA', v => gdpSignal(v, 'gdp'))}
+          ${indicatorRow('Mfg Employment', 'MANEMP', v => v > 12500 ? {c:'#22c55e',l:'Healthy'} : v > 12000 ? {c:'#f59e0b',l:'Soft'} : {c:'#ef4444',l:'Weak'}, {fmt:v=>v.toFixed(0)+'K', unit:'', sparkColor:'#60a5fa'})}
+          ${indicatorRow('Initial Claims', 'IC4WSA', v => gdpSignal(v, 'claims'), {fmt:v=>v.toFixed(0)+'K', unit:'', sparkColor:'#a78bfa'})}
+          ${indicatorRow('Consumer Sentiment', 'UMCSENT', v => v < 60 ? {c:'#f59e0b',l:'Depressed'} : {c:'#22c55e',l:'Healthy'}, {unit:'', sparkColor:'#34d399'})}
+          ${indicatorRow('Housing Starts', 'HOUST', v => v > 1200 ? {c:'#22c55e',l:'Healthy'} : v > 900 ? {c:'#f59e0b',l:'Soft'} : {c:'#ef4444',l:'Weak'}, {fmt:v=>v.toFixed(0)+'K', unit:'', sparkColor:'#2dd4bf'})}
+          ${indicatorRow('Cass Freight Ships', 'FRGSHPUSM649NCIS', () => trendSignal('FRGSHPUSM649NCIS'), {fmt:v=>v.toFixed(3), unit:'', sparkColor:'#f472b6'})}
+        </tbody></table>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:16px">
+      <div class="panel panel-lg">
+        <div class="section-header"><div class="section-title"><span>📐</span><h2>Yield Curve</h2></div><div class="section-subtitle">Treasury curve shape — inversion signals recession</div></div>
+        ${yieldCurveSVG(curveData.now, curveData.one_year_ago, 520, 170)}
+      </div>
+      <div class="panel panel-lg">
+        <div class="section-header"><div class="section-title"><span>📊</span><h2>Spread History</h2></div><div class="section-subtitle">10Y-2Y spread · Below 0 = inverted</div></div>
+        ${spreadChartSVG(getSeries('T10Y2Y'), 520, 170, '10Y-2Y Treasury Spread')}
+      </div>
+    </div>`;
+}
+
+function renderInflation() {
+  return `<div class="panel panel-lg">
+    <div class="section-header"><div class="section-title"><span>🔥</span><h2>Inflation Deep Dive</h2></div><div class="section-subtitle">All inflation-related indicators · FRED series IDs shown · 20-year history</div></div>
+    <table>${TH}<tbody>
+      ${indicatorRow('CPI All Urban SA YoY', 'CPIAUCSL', v => inflSignal(v, 'cpi'))}
+      ${indicatorRow('Core CPI (ex Food & Energy)', 'CPILFESL', v => inflSignal(v, 'cpi'))}
+      ${indicatorRow('Core PCE (Fed Preferred)', 'PCEPILFE', v => inflSignal(v, 'pce'))}
+      ${indicatorRow('PPI Final Demand', 'PPIFIS', v => inflSignal(v, 'ppi'))}
+      ${indicatorRow('Import Prices YoY', 'IR', v => inflSignal(v, 'ppi'))}
+      ${indicatorRow('5Y Breakeven Inflation', 'T5YIE', v => inflSignal(v, 'exp'))}
+      ${indicatorRow('Michigan 1Y Inflation Exp', 'MICH', v => inflSignal(v, 'exp'))}
+      ${indicatorRow('Avg Hourly Earnings YoY', 'CES0500000003', v => inflSignal(v, 'cpi'))}
+      ${indicatorRow('M2 Money Supply YoY', 'M2SL', v => v > 10 ? {c:'#ef4444',l:'Surge'} : v > 6 ? {c:'#f59e0b',l:'Elevated'} : {c:'#22c55e',l:'Normal'}, {sparkColor:'#c084fc'})}
+      ${indicatorRow('Oil WTI', 'DCOILWTICO', () => ({c:'#94a3b8',l:'—'}), {fmt:v=>'$'+v.toFixed(0), unit:'', sparkColor:'#f59e0b'})}
+    </tbody></table>
+    <div class="reading-guide"><strong>Reading Guide:</strong> PPI and Import Prices <em>lead</em> CPI by 1–4 months. 5Y Breakeven and Michigan expectations reflect forward views. M2 leads inflation by 6–18 months. Wage growth signals persistence. Oil drives headline-core divergence.</div>
+  </div>`;
+}
+
+function renderGrowth() {
+  return `<div class="panel panel-lg">
+    <div class="section-header"><div class="section-title"><span>📈</span><h2>GDP & Growth Deep Dive</h2></div><div class="section-subtitle">Leading, coincident & lagging growth signals · 20-year history</div></div>
+    <table>${TH}<tbody>
+      ${indicatorRow('Real GDP QoQ Ann.', 'A191RL1Q225SBEA', v => gdpSignal(v, 'gdp'))}
+      ${indicatorRow('Real GDP YoY', 'GDPC1', v => gdpSignal(v, 'gdp'))}
+      ${indicatorRow('Mfg Employment', 'MANEMP', v => v > 12500 ? {c:'#22c55e',l:'Healthy'} : v > 12000 ? {c:'#f59e0b',l:'Soft'} : {c:'#ef4444',l:'Weak'}, {fmt:v=>v.toFixed(0)+'K', unit:'', sparkColor:'#60a5fa'})}
+      ${indicatorRow('Industrial Production YoY', 'INDPRO', v => gdpSignal(v, 'gdp'))}
+      ${indicatorRow('Retail Sales YoY', 'RSAFS', v => gdpSignal(v, 'gdp'))}
+      ${indicatorRow('Nonfarm Payrolls MoM', 'PAYEMS', v => v > 100 ? {c:'#22c55e',l:'Solid'} : v > 0 ? {c:'#f59e0b',l:'Soft'} : {c:'#ef4444',l:'Job Loss'}, {fmt:v=>(v>0?'+':'')+v.toFixed(0)+'K', unit:'', sparkColor:'#22d3ee'})}
+      ${indicatorRow('Initial Claims 4wk Avg', 'IC4WSA', v => gdpSignal(v, 'claims'), {fmt:v=>v.toFixed(0)+'K', unit:'', sparkColor:'#a78bfa'})}
+      ${indicatorRow('Building Permits', 'PERMIT', v => v > 1200 ? {c:'#22c55e',l:'Healthy'} : {c:'#f59e0b',l:'Weak'}, {fmt:v=>v.toFixed(0)+'K', unit:'', sparkColor:'#fb923c'})}
+      ${indicatorRow('Housing Starts', 'HOUST', v => v > 1200 ? {c:'#22c55e',l:'Healthy'} : v > 900 ? {c:'#f59e0b',l:'Soft'} : {c:'#ef4444',l:'Weak'}, {fmt:v=>v.toFixed(0)+'K', unit:'', sparkColor:'#2dd4bf'})}
+      ${indicatorRow('Consumer Sentiment', 'UMCSENT', v => v < 60 ? {c:'#ef4444',l:'Depressed'} : v < 75 ? {c:'#f59e0b',l:'Cautious'} : {c:'#22c55e',l:'Confident'}, {unit:'', sparkColor:'#34d399'})}
+      ${indicatorRow('S&P 500', 'SP500', () => ({c:'#94a3b8',l:'—'}), {fmt:v=>v.toFixed(0), unit:'', sparkColor:'#fbbf24'})}
+    </tbody></table>
+    <div style="margin-top:20px">
+      <div class="section-header"><div class="section-title"><span>🚚</span><h2>Freight & Shipping Indices</h2></div><div class="section-subtitle">Physical goods movement — leading indicator of production & consumer demand</div></div>
+      <table>${TH}<tbody>
+        ${indicatorRow('Cass Freight Shipments', 'FRGSHPUSM649NCIS', () => trendSignal('FRGSHPUSM649NCIS'), {fmt:v=>v.toFixed(3), unit:'', sparkColor:'#f472b6'})}
+        ${indicatorRow('Cass Freight Expenditures', 'FRGEXPUSM649NCIS', () => trendSignal('FRGEXPUSM649NCIS'), {fmt:v=>v.toFixed(3), unit:'', sparkColor:'#e879f9'})}
+        ${indicatorRow('ATA Truck Tonnage Index', 'TRUCKD11', () => trendSignal('TRUCKD11'), {fmt:v=>v.toFixed(1), unit:'', sparkColor:'#c084fc'})}
+      </tbody></table>
+    </div>
+    <div class="reading-guide"><strong>Reading Guide:</strong> ISM PMI, Claims, Permits, and Sentiment are <em>leading</em> (2–12mo). Housing Starts confirm permits with 1–2mo lag. Payrolls, Industrial Production, and Retail Sales are <em>coincident</em>. GDP is lagging. PMI 50 separates expansion from contraction.<br><br><strong style="color:#f472b6">Freight:</strong> Cass Shipments track goods volume — declines <em>lead</em> GDP slowdowns by 2–4 months. Expenditures capture volume + pricing. Truck Tonnage is contract-heavy, smoother but confirms broader trends.</div>
+  </div>`;
+}
+
+function renderYieldCurve() {
+  return `<div class="grid-2">
+    <div class="panel panel-lg">
+      <div class="section-header"><div class="section-title"><span>📐</span><h2>Live Yield Curve</h2></div><div class="section-subtitle">Current vs 1 year ago · Amber = today, dashed = 1Y ago</div></div>
+      ${yieldCurveSVG(curveData.now, curveData.one_year_ago, 500, 200)}
+    </div>
+    <div class="panel panel-lg">
+      <div class="section-header"><div class="section-title"><span>⚠️</span><h2>Financial Conditions</h2></div><div class="section-subtitle">Stress indicators — higher = tighter</div></div>
+      <table>${TH}<tbody>
+        ${indicatorRow('Fed Funds Rate', 'DFF', v => v > 4 ? {c:'#ef4444',l:'Restrictive'} : v > 2 ? {c:'#f59e0b',l:'Neutral'} : {c:'#22c55e',l:'Accomm.'}, {sparkColor:'#f472b6'})}
+        ${indicatorRow('30Y Mortgage', 'MORTGAGE30US', v => v > 6 ? {c:'#ef4444',l:'Tight'} : v > 4.5 ? {c:'#f59e0b',l:'Elevated'} : {c:'#22c55e',l:'Normal'}, {sparkColor:'#fb923c'})}
+        ${indicatorRow('Chicago Fed NFCI', 'NFCI', v => v > 0 ? {c:'#ef4444',l:'Tight'} : {c:'#22c55e',l:'Loose'}, {fmt:v=>v.toFixed(2), unit:'', sparkColor:'#818cf8', threshold:0})}
+        ${indicatorRow('BAA-10Y Spread', 'BAA10Y', v => v > 3 ? {c:'#ef4444',l:'Stress'} : v > 2.5 ? {c:'#f59e0b',l:'Elevated'} : {c:'#22c55e',l:'Normal'}, {sparkColor:'#f43f5e'})}
+      </tbody></table>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="panel panel-lg">
+      <div class="section-header"><div class="section-title"><span>📊</span><h2>10Y-2Y Spread</h2></div><div class="section-subtitle">Inversion historically precedes recession by 12-18mo</div></div>
+      ${spreadChartSVG(getSeries('T10Y2Y'), 500, 160, '10Y-2Y Treasury Spread')}
+    </div>
+    <div class="panel panel-lg">
+      <div class="section-header"><div class="section-title"><span>📊</span><h2>10Y-3M Spread</h2></div><div class="section-subtitle">Fed's preferred recession predictor</div></div>
+      ${spreadChartSVG(getSeries('T10Y3M'), 500, 160, '10Y-3M Treasury Spread')}
+    </div>
+  </div>
+  <div class="reading-guide" style="margin-top:16px"><strong>Reading Guide:</strong> Yield curve inversion has preceded every US recession since 1970. The 10Y-3M spread is the Fed's preferred signal. BAA-10Y measures corporate credit stress. NFCI above 0 = tighter-than-average conditions.</div>`;
+}
+
+function renderFedVoice() {
+  const members = [
+    { name:'Jerome Powell', role:'Fed Chair', date:'Jan 28', stance:'neutral', voter:true, topics:[
+      {tag:'POLICY', text:'Policy is in a good place; upside risks to inflation and downside risks to employment have diminished but still exist'},
+      {tag:'INFLATION', text:'Hard to say policy is significantly restrictive at this time given where inflation is'}
+    ]},
+    { name:'Lisa Cook', role:'Governor', date:'Jan 29', stance:'neutral', voter:true, topics:[
+      {tag:'POLICY', text:'A lot of easing put in pipeline at end of 2025 — right time to sit back and wait to see what happens'}
+    ]},
+    { name:'Christopher Waller', role:'Governor', date:'Jan 30', stance:'dove', voter:true, topics:[
+      {tag:'EMPLOYMENT', text:'Considerable doubt about future employment growth — substantial labor market deterioration is a significant risk'}
+    ]},
+    { name:'Michelle Bowman', role:'Vice Chair, Supervision', date:'Jan 30', stance:'hawk', voter:true, topics:[
+      {tag:'POLICY', text:'Should not imply we expect to maintain current stance for an extended period of time'}
+    ]},
+    { name:'Philip Jefferson', role:'Vice Chair', date:'Feb 6', stance:'neutral', voter:true, topics:[
+      {tag:'EMPLOYMENT', text:'Downside risks to employment remain, but baseline is for unemployment to hold steady this year'}
+    ]},
+    { name:'Mary Daly', role:'SF Fed President', date:'Feb 6', stance:'dove', voter:false, topics:[
+      {tag:'POLICY', text:'Supportive of the hold, but you could make a case for going ahead and taking a little more off'}
+    ]},
+    { name:'Stephen Miran', role:'Governor', date:'Feb 9', stance:'dove', voter:true, topics:[
+      {tag:'RATES', text:'Interest rates need to be lower to accommodate the labor market — seeing some signs of stress'}
+    ]},
+    { name:'Lorie Logan', role:'Dallas Fed President', date:'Feb 10', stance:'hawk', voter:true, topics:[
+      {tag:'INFLATION', text:'Right now more worried about inflation remaining stubbornly high'}
+    ]},
+    { name:'Jeffrey Schmid', role:'KC Fed President', date:'Feb 11', stance:'hawk', voter:false, topics:[
+      {tag:'INFLATION', text:'Further rate cuts risk allowing high inflation to persist even longer'}
+    ]},
+  ];
+
+  const stanceColors = { hawk:'#ef4444', dove:'#3b82f6', neutral:'#f59e0b' };
+  const stanceIcons = { hawk:'🔴', dove:'🔵', neutral:'🟡' };
+  const stanceLabels = { hawk:'HAWK', dove:'DOVE', neutral:'NEUTRAL' };
+  const tagColors = { POLICY:'#a78bfa', INFLATION:'#f87171', EMPLOYMENT:'#34d399', RATES:'#60a5fa', GDP:'#fbbf24' };
+
+  const memberRows = members.map((m, i) => {
+    const sc = stanceColors[m.stance];
+    const topicHTML = m.topics.map(t =>
+      `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:4px">
+        <span class="topic-tag" style="color:${tagColors[t.tag]||'#94a3b8'};background:${(tagColors[t.tag]||'#94a3b8')}15">${t.tag}</span>
+        <span class="topic-text">${t.text}</span>
+      </div>`
+    ).join('');
+    return `<div class="member-row" style="border-left-color:${sc}">
+      <div class="member-header">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:12px">${stanceIcons[m.stance]}</span>
+          <span class="member-name">${m.name}</span>
+          <span class="member-role">${m.role}</span>
+          ${m.voter ? '<span class="voter-badge">VOTER</span>' : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="stance-label" style="color:${sc}">${stanceLabels[m.stance]}</span>
+          <span style="font-size:9px;color:#475569">${m.date}</span>
+        </div>
+      </div>
+      ${topicHTML}
+    </div>`;
+  }).join('');
+
+  const spectrum = [
+    {name:'Waller',pos:18},{name:'Miran',pos:22},{name:'Daly',pos:28},
+    {name:'Jefferson',pos:42},{name:'Powell',pos:48},{name:'Cook',pos:50},
+    {name:'Bowman',pos:68},{name:'Logan',pos:75},{name:'Schmid',pos:85}
+  ].map(m => `<div class="spectrum-dot" style="left:${m.pos}%">
+    <div class="spectrum-dot-circle"></div><div class="spectrum-dot-name">${m.name}</div>
+  </div>`).join('');
+
+  return `
+    <div class="panel panel-lg" style="margin-bottom:16px">
+      <div class="section-header"><div class="section-title"><span>🏛️</span><h2>Latest FOMC Statement</h2></div><div class="section-subtitle">January 28, 2026 · Fed Funds held at 3.50–3.75%</div></div>
+      <div class="fed-badges">
+        ${[{l:'Rate Decision',v:'HOLD',c:'#f59e0b'},{l:'Fed Funds Target',v:'3.50–3.75%',c:'#60a5fa'},{l:'Vote',v:'Near Unanimous',c:'#22c55e'},{l:'Bias',v:'Data-Dependent',c:'#a78bfa'}].map(b =>
+          `<div class="fed-badge" style="background:${b.c}10;border:1px solid ${b.c}30"><div class="fed-badge-label">${b.l}</div><div class="fed-badge-value" style="color:${b.c}">${b.v}</div></div>`
+        ).join('')}
+      </div>
+      <div class="fomc-bullets">
+        ${[
+          {i:'📌',t:'Committee seeks maximum employment and inflation at 2% over the longer run'},
+          {i:'⏸️',t:'Decided to maintain the target range — pausing after 75bps of cuts in late 2025'},
+          {i:'⚖️',t:'Several members open to further cuts if inflation declines; several others discussed possibility of rate hikes if inflation stays above target'},
+          {i:'💼',t:'Labor market remains solid — hiring soft but firings low, unemployment expected steady'},
+          {i:'📈',t:'GDP growth projected at ~2.2% for 2026, supported by AI-driven productivity gains'},
+          {i:'⚠️',t:'Tariff uncertainty cited as upside risk to inflation; members grappling with policy implications'},
+        ].map(b => `<div class="fomc-bullet"><span>${b.i}</span><span>${b.t}</span></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="panel panel-lg">
+      <div class="section-header"><div class="section-title"><span>🎙️</span><h2>Fed Officials — Recent Remarks</h2></div><div class="section-subtitle">Hawks 🔴 vs Doves 🔵 · Jan–Feb 2026</div></div>
+      <div style="display:flex;flex-direction:column;gap:1px">${memberRows}</div>
+
+      <div style="margin-top:20px;padding:14px;background:#020617;border-radius:8px;border:1px solid #1e293b">
+        <div style="font-size:10px;color:#94a3b8;font-weight:700;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.8px">Hawk–Dove Spectrum (Current FOMC)</div>
+        <div class="spectrum-bar"><div class="spectrum-line"></div>${spectrum}</div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px">
+          <span style="font-size:8px;color:#3b82f6;font-weight:700">← DOVISH (Cut)</span>
+          <span style="font-size:8px;color:#ef4444;font-weight:700">HAWKISH (Hold/Hike) →</span>
+        </div>
+      </div>
+
+      <div class="reading-guide" style="margin-top:14px"><strong>Key Takeaway:</strong> The FOMC is visibly split. Hawks (Logan, Schmid, Bowman) worry about sticky inflation and discussed rate hikes. Doves (Waller, Miran, Daly) see labor market risks and favor easing. Powell sits in the middle — "policy is in a good place." Rates likely on hold through Q1; next move depends on CPI vs payrolls.</div>
+    </div>`;
+}
+
+// ── Footer (always visible) ─────────────────────────────────────────────
+
+const footerHTML = `<div class="footer">
+  <div>MACRO PULSE · Data: FRED API (St. Louis Fed) · BLS · BEA · Treasury.gov · All series IDs are real FRED identifiers</div>
+  <div>Local server · <span id="refresh-time"></span></div>
+</div>`;
+
+// ── Init ────────────────────────────────────────────────────────────────
+window.switchTab = switchTab;
+loadData();
+</script>
+</body>
+</html>
